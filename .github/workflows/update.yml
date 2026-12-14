@@ -46,7 +46,7 @@ jobs:
       - name: Collect Steam
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.collect)
         continue-on-error: true   # lỗi Steam không chặn dữ liệu mobile
-        timeout-minutes: 40
+        timeout-minutes: 45
         run: npm run collect:steam
 
       - name: Commit data

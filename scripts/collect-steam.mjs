@@ -24,6 +24,10 @@ const date = process.env.DATE || today();
 const snap = { date, v: 1, ranks: { global: {} }, metrics: {}, peak: {}, errors: [] };
 const apps = await readJson(APPS, {});
 
+// Hạn chót cho phần follower (chậm nhất, hay bị 429 trên runner GitHub): quá hạn thì dừng và vẫn ghi file.
+const STARTED = Date.now();
+const DEADLINE = STARTED + (Number(process.env.STEAM_BUDGET_MIN) || sc.budgetMin || 30) * 60_000;
+
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const fail = (msg) => { snap.errors.push(msg); console.warn('  !', msg); };
 
@@ -186,9 +190,11 @@ async function collectFollowers(ids) {
   let ok = 0, failStreak = 0, pauseUntil = 0;
   await pool(ids, sc.followerConcurrency, async (id) => {
     if (failStreak >= 25) return; // nguồn hỏng hẳn (bị chặn mạng / giới hạn kéo dài): bỏ qua phần còn lại
+    if (Date.now() >= DEADLINE) return; // hết thời gian: giữ phần đã lấy được
     for (let attempt = 0; attempt < 2; attempt++) {
-      const wait = pauseUntil - Date.now();
+      const wait = Math.min(pauseUntil, DEADLINE) - Date.now();
       if (wait > 0) await sleep(wait);
+      if (Date.now() >= DEADLINE) return;
       try {
         const xml = await getText(`https://steamcommunity.com/games/${id}/memberslistxml/?xml=1`);
         const m = xml.match(/<memberCount>(\d+)<\/memberCount>/);
@@ -205,6 +211,7 @@ async function collectFollowers(ids) {
     if ((ok + 1) % 200 === 0) log(`followers: ${ok}…`);
   });
   if (failStreak >= 25) fail('followers: steamcommunity.com lỗi liên tiếp, đã bỏ qua phần còn lại');
+  if (Date.now() >= DEADLINE) fail('followers: hết thời gian, đã bỏ qua phần còn lại');
   log(`followers: ${ok}/${ids.length}`);
   if (ok < ids.length * 0.5) fail(`followers: chỉ lấy được ${ok}/${ids.length}`);
 }
