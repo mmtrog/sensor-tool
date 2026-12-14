@@ -2,7 +2,7 @@
   "name": "sensor-tool",
   "version": "1.0.0",
   "private": true,
-  "description": "Theo dõi game mobile đang trend theo quốc gia và toàn cầu (App Store + Google Play), dữ liệu miễn phí.",
+  "description": "Theo dõi game đang trend: mobile (App Store + Google Play) theo quốc gia và Steam (top sellers, most played, sắp ra mắt, indie). Dữ liệu miễn phí.",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -11,7 +11,8 @@
     "collect": "node scripts/collect.mjs",
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs",
-    "dev": "npm run build && npm run serve"
+    "dev": "npm run build && npm run serve",
+    "collect:steam": "node scripts/collect-steam.mjs"
   },
   "dependencies": {
     "google-play-scraper": "^10.1.4"

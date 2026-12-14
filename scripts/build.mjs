@@ -4,6 +4,7 @@ import path from 'node:path';
 import {
   ROOT, APPS_FILE, LISTINGS_FILE, GENRES, chartKeys, loadConfig, listSnapshotDates, readSnapshot, readJson, writeJson, daysBetween,
 } from './lib.mjs';
+import { buildSteam } from './build-steam.mjs';
 
 const cfg = await loadConfig();
 const DIST = path.join(ROOT, 'dist');
@@ -158,6 +159,7 @@ for (const store of STORES) {
   }
 }
 await writeJson(path.join(DIST, 'data', 'apps.json'), appsOut);
+const steam = await buildSteam({ cfg, DIST, emit });
 await writeJson(path.join(DIST, 'data', 'index.json'), {
   date: latest.date,
   generated: new Date().toISOString(),
@@ -165,7 +167,8 @@ await writeJson(path.join(DIST, 'data', 'index.json'), {
   firstDate: allDates[0],
   charts: cfg.charts,
   genres: Object.fromEntries(STORES.map((s) => [s, cfg.genres?.enabled ? GENRES[s].map(({ key, label }) => ({ key, label })) : []])),
-  countries: cfg.countries.map(({ cc, name }) => ({ cc, name, stores: STORES.filter((s) => latest.ranks[s]?.[cc]) })),
+  countries: cfg.countries.map(({ cc, name }) => ({ cc, name, stores: STORES.filter((s) => Object.values(latest.ranks[s]?.[cc] ?? {}).some((ids) => ids.length)) })),
   errors: latest.errors ?? [],
+  steam,
 });
-console.log(`build ${latest.date}: ${nFiles} bảng, ${dates.length} ngày lịch sử → dist/`);
+console.log(`build ${latest.date}: ${nFiles} bảng, ${dates.length} ngày lịch sử${steam ? `, Steam ${steam.date} (${steam.days} ngày)` : ', chưa có dữ liệu Steam'} → dist/`);

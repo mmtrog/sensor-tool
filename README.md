@@ -1,6 +1,6 @@
 # Game Trends
 
-Công cụ nội bộ theo dõi **game mobile đang trend theo từng quốc gia và toàn cầu** trên App Store và Google Play. Hoàn toàn miễn phí: không cần API key, không cần server.
+Công cụ nội bộ theo dõi **game mobile đang trend theo từng quốc gia và toàn cầu** trên App Store và Google Play, và **game trên Steam** (top bán chạy, chơi nhiều nhất, sắp ra mắt, đặc biệt là indie). Hoàn toàn miễn phí: không cần API key, không cần server.
 
 - **Thu thập:** GitHub Actions chạy mỗi ngày lúc 08:17 giờ VN. Dữ liệu được commit vào `data/`.
 - **Hiển thị:** trang tĩnh deploy lên GitHub Pages (`site/` + JSON do `scripts/build.mjs` sinh ra).
@@ -29,6 +29,7 @@ Công cụ nội bộ theo dõi **game mobile đang trend theo từng quốc gia
 ```bash
 npm install
 npm run collect   # ~25 phút (phần iOS chậm nhất do Apple giới hạn tốc độ gọi Lookup API)
+npm run collect:steam   # ~15–25 phút
 npm run dev       # build + mở http://localhost:5173
 ```
 
@@ -55,6 +56,37 @@ GitHub Actions không giới hạn số phút với repo public. Với repo priv
 - `genres.enabled` / `genres.limit`: bật bảng theo thể loại và số hạng mỗi bảng thể loại.
 - `android.detailTopN` / `genreDetailTopN`: lấy lượt cài và ảnh listing cho top N game mỗi bảng chung / bảng thể loại.
 - `historyDays`: số ngày lịch sử hiển thị trên dashboard.
+
+## Steam
+
+Thu thập bằng `npm run collect:steam` (khoảng 15–25 phút), không cần API key. Workflow chạy bước này sau phần mobile; nếu Steam lỗi thì dữ liệu mobile vẫn được commit.
+
+| Bảng | Nguồn | Ghi chú |
+|---|---|---|
+| Top Sellers | Steam Store search `filter=topsellers`, theo từng nước trong `steam.countries` | Steam xếp theo doanh thu gần đây. Bảng toàn cầu gộp điểm theo trọng số giống phần mobile |
+| Most Played | `ISteamChartsService/GetMostPlayedGames` | Top 100 theo số người chơi đỉnh trong ngày |
+| Sắp ra mắt | Steam Store search `filter=popularwishlist` | Game chưa phát hành, Steam xếp theo lượng wishlist. Top 200 |
+
+Top Sellers và Sắp ra mắt có **bản Indie lấy riêng từ Steam** (tag Indie, thứ hạng trong nhóm indie), nên game indie nhỏ không bị game lớn đẩy ra khỏi bảng. Bộ lọc "Indie tự phát hành" chỉ giữ game có developer đồng thời là publisher.
+
+Mỗi game được theo dõi mỗi ngày:
+- **Chi tiết** (`IStoreBrowseService/GetItems`): studio, publisher, tag, giá, ngày phát hành (giữ đúng độ chính xác dev công bố: ngày / tháng / quý / năm / TBA), demo, ảnh.
+- **Review**: tổng số và % tích cực. Review tăng thêm là proxy cho doanh số (khoảng 30–60 bản bán cho mỗi review).
+- **Follower**: số thành viên community hub. Đây là proxy cho wishlist (wishlist khoảng 7–10 lần follower).
+- **CCU**: số người đang chơi lúc thu thập.
+- **Dời ngày phát hành**: khi game sắp ra đổi ngày, tool ghi lại ngày đổi, ngày cũ và ngày mới.
+
+Tab trên dashboard: Bảng xếp hạng, Đang lên, Mới vào top, Tăng review (game đã ra) hoặc Tăng follower (game sắp ra), Mới phát hành (60 ngày) hoặc Dời ngày phát hành.
+
+Không lấy được: doanh số và doanh thu thật, số wishlist chính xác. SteamDB không có API.
+
+Tuỳ chỉnh trong `config.json` → `steam`:
+- `countries`: nước lấy Top Sellers và trọng số khi gộp toàn cầu.
+- `limit` / `upcomingLimit`: số hạng mỗi bảng Top Sellers / Sắp ra mắt.
+- `watch`: danh sách appid luôn theo dõi dù không nằm trong bảng nào (ví dụ game đối thủ). Các game này chưa có màn hình riêng trên dashboard.
+- `followerConcurrency` / `followerDelayMs`: tốc độ gọi steamcommunity.com. Giảm xuống nếu bị giới hạn tốc độ.
+
+Dữ liệu nằm ở `data/steam/daily/` và `data/steam/apps.json`.
 
 ## Dung lượng
 

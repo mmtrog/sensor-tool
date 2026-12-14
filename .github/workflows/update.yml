@@ -11,7 +11,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: ['site/**', 'scripts/build.mjs', 'config.json']
+    paths: ['site/**', 'scripts/build.mjs', 'scripts/build-steam.mjs', 'config.json']
 
 permissions:
   contents: write
@@ -25,7 +25,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -42,6 +42,12 @@ jobs:
       - name: Collect
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.collect)
         run: npm run collect
+
+      - name: Collect Steam
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.collect)
+        continue-on-error: true   # lỗi Steam không chặn dữ liệu mobile
+        timeout-minutes: 40
+        run: npm run collect:steam
 
       - name: Commit data
         if: github.event_name != 'push'
