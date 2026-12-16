@@ -235,20 +235,24 @@ function renderMobile() {
 }
 
 // ---------------------------------------------------------------- Steam
-const STEAM_FILTERS = () => [{ key: 'indie', label: t('fIndie') }, { key: 'selfpub', label: t('fSelfpub') }];
+const STEAM_FILTERS = () => [{ key: 'indie', label: t('fIndie') }, { key: 'selfpub', label: t('fSelfpub') },
+  // Chỉ hiện khi đã có dữ liệu khai báo AI.
+  ...(index.steam?.ai?.checked ? [{ key: 'ai', label: t('fAi') }, { key: 'indie_ai', label: t('fIndieAi') }] : [])];
 // Bảng có bản Indie lấy thẳng từ Steam (thứ hạng riêng trong nhóm Indie); Most Played thì lọc phía giao diện.
-const steamVariant = () => (state.genre && state.chart !== 'mostplayed' ? 'indie' : 'all');
+const steamVariant = () => (state.genre && state.genre !== 'ai' && state.chart !== 'mostplayed' ? 'indie' : 'all');
 const steamUrl = (id) => `https://store.steampowered.com/app/${id}/`;
 const steamShot = (f, big) => STEAM_ASSET + (big ? f : f.replace(/\.jpg(\?|$)/, '.600x338.jpg$1'));
 const pctHtml = (p) => (p == null ? '' : `<span class="${p >= 80 ? 'up' : p < 50 ? 'down' : 'flat'}">${p}%</span>`);
 const daysAgo = (d) => (Date.parse(index.steam.date) - Date.parse(d)) / DAY;
-const steamIndieFilter = (rows) => (state.genre ? rows.filter((r) => { const a = appOf(r.id); return a.indie && (state.genre !== 'selfpub' || a.sp); }) : rows);
+const STEAM_MATCH = { indie: (a) => a.indie, selfpub: (a) => a.indie && a.sp, ai: (a) => a.ai, indie_ai: (a) => a.indie && a.ai };
+const steamFilter = (rows) => (STEAM_MATCH[state.genre] ? rows.filter((r) => STEAM_MATCH[state.genre](appOf(r.id))) : rows);
 
 function steamBadges(a, r) {
   const hot = !r.isNew && r.d7 >= 20 && r.rank <= 50;
   return [
     a.indie && `<span class="badge indie" title="${esc(t('indieTip'))}">INDIE</span>`,
     a.indie && a.sp && `<span class="badge indie" title="${esc(t('selfpubTip'))}">${t('bSelfpub')}</span>`,
+    a.ai && `<span class="badge ai" title="${esc(t('aiTip'))}">GEN AI</span>`,
     a.demo && `<span class="badge demo" title="${esc(t('demoTip'))}">DEMO</span>`,
     a.rdh?.length && daysAgo(a.rdh[0].t) <= 30 && `<span class="badge" title="${esc(t('delayTip', { from: a.rdh[0].from, to: a.rdh[0].to }))}">${t('bDelayed')}</span>`,
     r.isNew && `<span class="badge">${t('bNew')}</span>`,
@@ -257,7 +261,7 @@ function steamBadges(a, r) {
 }
 
 function selectSteamRows() {
-  let rows = steamIndieFilter(current.rows);
+  let rows = steamFilter(current.rows);
   const q = state.q.trim().toLowerCase();
   if (q) rows = rows.filter((r) => { const a = appOf(r.id); return `${a.n} ${a.dev} ${a.pub} ${(a.tags ?? []).join(' ')} ${r.id}`.toLowerCase().includes(q); });
   const up = steamChart()?.upcoming;
@@ -276,14 +280,15 @@ function steamHint() {
   const days = index.steam.days;
   const c = steamChart();
   const where = state.region === 'global' ? (c.perCountry ? t('globalWeighted') : t('global')) : countryName(state.region);
-  const indie = state.genre === 'selfpub' ? t('fSelfpub') : state.genre ? 'Indie' : '';
+  const indie = state.genre === 'selfpub' ? t('fSelfpub') : state.genre && state.genre !== 'ai' ? 'Indie' : '';
+  const ai = /ai$/.test(state.genre) ? ` ${t('hAi', index.steam.ai)}` : '';
   const base = {
     topsellers: t('hTopsellers', { where, indie }),
     mostplayed: t('hMostplayed', { indie }),
     upcoming: t('hUpcoming', { indie }),
   }[c.key];
   return {
-    top: `${base}${needDays(2, days)}`,
+    top: `${base}${ai}${needDays(2, days)}`,
     rising: `${t('hintRising')}${needDays(8, days)}`,
     new: `${t('hintNew')}${needDays(2, days)}`,
     growth: `${t(c.upcoming ? 'hGrowthFol' : 'hGrowthRv')}${needDays(2, days)}`,
@@ -342,7 +347,7 @@ function renderSteam() {
   }).join('');
   finishTable(rows.length, steamHint());
   renderKpis({
-    rows: steamIndieFilter(current.rows),
+    rows: steamFilter(current.rows),
     growth: up ? (r) => r.fol7 ?? r.fol1 : (r) => r.rv7 ?? r.rv1,
     growthLabel: t(up ? 'kGrowthFol' : 'kGrowthRv'),
     wide: true,
@@ -492,10 +497,10 @@ function exportCsv() {
     headers = ['Rank', 'TapTap_ID', 'Title', 'Bundle_ID', 'iOS_ID', 'Score', 'Hits', 'Tags'];
     lines = selectTapTapRows().map((r) => [r.rank, r.id, r.title, r.bundleId, r.iosId, r.score, r.hits, (r.tags ?? []).join('|')]);
   } else if (isSteam()) {
-    headers = ['Rank', '1d_Delta', '7d_Delta', 'App_ID', 'Title', 'Developer', 'Publisher', 'Indie', 'Self_Published', 'Tags', 'Price', 'Release', 'Reviews', 'Positive_%', 'Reviews_7d', 'Followers', 'Followers_7d', 'CCU', 'Store_URL'];
+    headers = ['Rank', '1d_Delta', '7d_Delta', 'App_ID', 'Title', 'Developer', 'Publisher', 'Indie', 'Self_Published', 'AI_Disclosed', 'Tags', 'Price', 'Release', 'Reviews', 'Positive_%', 'Reviews_7d', 'Followers', 'Followers_7d', 'CCU', 'Store_URL'];
     lines = selectSteamRows().map((r) => {
       const a = appOf(r.id);
-      return [r.rank, r.d1, r.n7 ? 'NEW' : r.d7, r.id, a.n, a.dev, a.pub, a.indie ? 1 : 0, a.sp ? 1 : 0, (a.tags ?? []).join('|'), a.price, a.rd, r.rv, r.pct, r.rv7 ?? r.rv1, r.fol, r.fol7 ?? r.fol1, state.chart === 'mostplayed' ? r.peak : r.ccu, steamUrl(r.id)];
+      return [r.rank, r.d1, r.n7 ? 'NEW' : r.d7, r.id, a.n, a.dev, a.pub, a.indie ? 1 : 0, a.sp ? 1 : 0, a.ai ? 1 : 0, (a.tags ?? []).join('|'), a.price, a.rd, r.rv, r.pct, r.rv7 ?? r.rv1, r.fol, r.fol7 ?? r.fol1, state.chart === 'mostplayed' ? r.peak : r.ccu, steamUrl(r.id)];
     });
   } else {
     headers = ['Rank', '1d_Delta', '7d_Delta', 'App_ID', 'Title', 'Developer', 'Genre', 'Est_Daily', 'Growth_7d', 'Total_Metric', 'Store_URL'];
@@ -705,6 +710,7 @@ async function renderSteamListing(id) {
     if ($('#detail').dataset.id !== id) return;
     box.innerHTML = `<h3>${t('storePage')}</h3>
       ${l.sd ? `<p class="summary">${esc(l.sd)}</p>` : ''}
+      ${l.ai != null ? `<div class="ai-note"><b>${t('aiTitle')}</b><p>${esc(l.ai || t('aiNoText'))}</p><span>${t('aiChecked', { d: fmtDate(l.ait) })}</span></div>` : ''}
       ${l.s?.length ? `<div class="shots">${l.s.map((f) => `<a href="${esc(steamShot(f, true))}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(steamShot(f, false))}" alt=""></a>`).join('')}</div>` : ''}`;
   } catch {
     box.innerHTML = '';

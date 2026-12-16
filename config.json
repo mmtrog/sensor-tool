@@ -21,6 +21,7 @@
     "upcomingLimit": 200,
     "followerConcurrency": 1,
     "followerDelayMs": 1200,
+    "ai": { "delayMs": 1000, "recheckDays": 14, "recheckPerRun": 80 },
     "watch": [],
     "countries": [
       { "cc": "us", "name": "Hoa Kỳ", "weight": 3 },

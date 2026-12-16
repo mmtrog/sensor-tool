@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import path from 'node:path';
 import { DATA_DIR, readJson, writeJson, daysBetween } from './lib.mjs';
+import { AI_FILE } from './steam-ai.mjs';
 
 const STEAM_DIR = path.join(DATA_DIR, 'steam');
 const DAILY = path.join(STEAM_DIR, 'daily');
@@ -102,11 +103,13 @@ export async function buildSteam({ cfg, DIST, emit }) {
   if (mp?.length) await out('global', 'mostplayed', 'all', rowsFor(snaps.map((s) => toPos(s.ranks?.global?.mostplayed)), mp), mp.length);
 
   const apps = await readJson(path.join(STEAM_DIR, 'apps.json'), {});
+  const aiDb = await readJson(AI_FILE, {});
   const appsOut = {};
   for (const id of used) {
     const { s, sd, ...a } = apps[id] ?? {};
-    appsOut[id] = a;
-    if (s?.length || sd) await writeJson(path.join(DIST, 'data', 'listing', 'steam', `${id}.json`), { s, sd });
+    const ai = aiDb[id]?.ai ?? undefined; // chuỗi rỗng = có khai nhưng không mô tả
+    appsOut[id] = ai == null ? a : { ...a, ai: 1 };
+    if (s?.length || sd || ai != null) await writeJson(path.join(DIST, 'data', 'listing', 'steam', `${id}.json`), { s, sd, ai, ait: ai == null ? undefined : aiDb[id].t });
   }
   await writeJson(path.join(DIST, 'data', 'steam', 'apps.json'), appsOut);
   return {
@@ -115,6 +118,7 @@ export async function buildSteam({ cfg, DIST, emit }) {
     firstDate: allDates[0],
     charts: STEAM_CHARTS,
     countries: cfg.steam.countries.filter((c) => latest.ranks[c.cc]?.topsellers?.length).map(({ cc, name }) => ({ cc, name })),
+    ai: { checked: [...used].filter((id) => aiDb[id]).length, total: used.size },
     errors: latest.errors ?? [],
   };
 }

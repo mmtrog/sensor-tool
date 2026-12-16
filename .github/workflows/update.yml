@@ -11,7 +11,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: ['site/**', 'scripts/build.mjs', 'scripts/build-steam.mjs', 'config.json']
+    paths: ['site/**', 'scripts/build.mjs', 'scripts/build-steam.mjs', 'scripts/steam-ai.mjs', 'config.json']
 
 permissions:
   contents: write

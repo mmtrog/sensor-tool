@@ -56,7 +56,10 @@ export const STR = {
     ttBest: 'Top rated', ttCross: 'Cross-store', ttCrossSub: 'Have an App Store / Play ID',
 
     // bộ lọc Steam
-    indieFilter: 'Indie filter', fIndie: 'Indie only', fSelfpub: 'Self-published indie',
+    indieFilter: 'Filter', fIndie: 'Indie only', fSelfpub: 'Self-published indie', fAi: 'AI Generated Content', fIndieAi: 'Indie + AI Generated Content',
+    hAi: (p) => `Filtered to games whose developer discloses AI Generated Content on Steam, ranks kept (${p.checked}/${p.total} games checked).`,
+    aiTip: 'Developer discloses AI Generated Content on Steam', aiTitle: 'AI Generated Content disclosure',
+    aiNoText: 'Disclosed without a description.', aiChecked: (p) => `From the developer, checked ${p.d}`,
 
     // chi tiết
     rank: 'Rank', rankHistory: 'Rank history', rankIn: (p) => `Rank · ${p.w}`, vs7: 'vs. 7 days ago',
@@ -120,7 +123,10 @@ export const STR = {
     kGrowth: (p) => `${cap(p.m)} tăng nhiều nhất (7 ngày)`, kGrowthRv: 'Review tăng nhiều nhất (7 ngày)', kGrowthFol: 'Follower tăng nhiều nhất (7 ngày)',
     ttBest: 'Điểm cao nhất', ttCross: 'Có mặt store khác', ttCrossSub: 'Có ID App Store / Google Play',
 
-    indieFilter: 'Lọc Indie', fIndie: 'Chỉ Indie', fSelfpub: 'Indie tự phát hành',
+    indieFilter: 'Bộ lọc', fIndie: 'Chỉ Indie', fSelfpub: 'Indie tự phát hành', fAi: 'AI Generated Content', fIndieAi: 'Indie + AI Generated Content',
+    hAi: (p) => `Chỉ gồm game có khai báo AI Generated Content trên Steam, giữ nguyên thứ hạng (đã kiểm tra ${p.checked}/${p.total} game).`,
+    aiTip: 'Nhà phát triển khai có dùng AI Generated Content trên Steam', aiTitle: 'Khai báo AI Generated Content',
+    aiNoText: 'Có khai báo nhưng không mô tả.', aiChecked: (p) => `Nội dung do nhà phát triển khai, kiểm tra ngày ${p.d}`,
 
     rank: 'Hạng', rankHistory: 'Thứ hạng', rankIn: (p) => `Hạng · ${p.w}`, vs7: 'So với 7 ngày',
     plus1: (p) => `${cap(p.m)} +1 ngày`, plus7: (p) => `${cap(p.m)} +7 ngày`, yes: 'Có', ads: 'Quảng cáo', hasAds: 'Có Ads', noAds: 'Không Ads', size: 'Dung lượng',

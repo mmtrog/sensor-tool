@@ -74,6 +74,7 @@ Mỗi game được theo dõi mỗi ngày:
 - **Review**: tổng số và % tích cực. Review tăng thêm là proxy cho doanh số (khoảng 30–60 bản bán cho mỗi review).
 - **Follower**: số thành viên community hub. Đây là proxy cho wishlist (wishlist khoảng 7–10 lần follower).
 - **CCU**: số người đang chơi lúc thu thập.
+- **Khai báo AI Generated Content**: đọc mục "AI Generated Content Disclosure" trên trang store (API không có trường này). Game mới được kiểm tra ngay, game cũ được kiểm tra lại định kỳ. Dashboard có nhãn GEN AI, hai bộ lọc và nội dung khai báo trong chi tiết game. Đây là thông tin nhà phát triển tự khai nên game không khai sẽ không hiện.
 - **Dời ngày phát hành**: khi game sắp ra đổi ngày, tool ghi lại ngày đổi, ngày cũ và ngày mới.
 
 Tab trên dashboard: Bảng xếp hạng, Đang lên, Mới vào top, Tăng review (game đã ra) hoặc Tăng follower (game sắp ra), Mới phát hành (60 ngày) hoặc Dời ngày phát hành.
@@ -85,8 +86,9 @@ Tuỳ chỉnh trong `config.json` → `steam`:
 - `limit` / `upcomingLimit`: số hạng mỗi bảng Top Sellers / Sắp ra mắt.
 - `watch`: danh sách appid luôn theo dõi dù không nằm trong bảng nào (ví dụ game đối thủ). Các game này chưa có màn hình riêng trên dashboard.
 - `followerConcurrency` / `followerDelayMs`: tốc độ gọi steamcommunity.com. Giảm xuống nếu bị giới hạn tốc độ.
+- `ai`: `delayMs` giữa hai trang store, `recheckDays` số ngày trước khi kiểm tra lại, `recheckPerRun` số game kiểm tra lại tối đa mỗi lần chạy.
 
-Dữ liệu nằm ở `data/steam/daily/` và `data/steam/apps.json`.
+Dữ liệu nằm ở `data/steam/daily/`, `data/steam/apps.json` và `data/steam/ai.json`.
 
 ## Dung lượng
 

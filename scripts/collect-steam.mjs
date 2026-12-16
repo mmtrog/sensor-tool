@@ -4,13 +4,15 @@
 //  - Popular Upcoming (game sắp ra xếp theo lượng wishlist) + bản chỉ Indie
 //  - Chi tiết mọi game: tag, giá, ngày phát hành, review (IStoreBrowseService/GetItems)
 //  - Follower (thành viên community hub, proxy cho wishlist) và CCU lúc thu thập
-// Kết quả: data/steam/daily/YYYY-MM-DD.json.gz, data/steam/apps.json
+//  - Khai báo "AI Generated Content" trên trang store (xem steam-ai.mjs)
+// Kết quả: data/steam/daily/YYYY-MM-DD.json.gz, data/steam/apps.json, data/steam/ai.json
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { loadConfig, today, sleep, retry, pool, readJson, writeJson, DATA_DIR } from './lib.mjs';
+import { collectAi } from './steam-ai.mjs';
 
 export const STEAM_DIR = path.join(DATA_DIR, 'steam');
 const APPS = path.join(STEAM_DIR, 'apps.json');
@@ -35,11 +37,11 @@ const fail = (msg) => { snap.errors.push(msg); console.warn('  !', msg); };
 // Ở một số mạng, store.steampowered.com ngắt kết nối TLS của Node (curl vẫn được) → chuyển sang curl cho riêng host đó.
 const curlHosts = new Set();
 const run = promisify(execFile);
-async function getText(url) {
+async function getText(url, headers = {}) {
   const host = new URL(url).host;
   if (!curlHosts.has(host)) {
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(30_000) });
+      const res = await fetch(url, { headers: { 'User-Agent': UA, ...headers }, signal: AbortSignal.timeout(30_000) });
       if (res.status === 429) throw Object.assign(new Error(`HTTP 429 ${url}`), { http: true });
       if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} ${url}`), { http: true });
       return await res.text();
@@ -49,7 +51,7 @@ async function getText(url) {
       curlHosts.add(host);
     }
   }
-  const { stdout } = await run('curl', ['-sSf', '--compressed', '-A', UA, '--max-time', '30', url], { maxBuffer: 32 << 20 });
+  const { stdout } = await run('curl', ['-sSfL', '--compressed', '-A', UA, ...Object.entries(headers).flatMap(([k, v]) => ['-H', `${k}: ${v}`]), '--max-time', '30', url], { maxBuffer: 32 << 20 });
   return stdout;
 }
 const getJson = async (url) => JSON.parse(await getText(url));
@@ -249,6 +251,8 @@ const prio = (id) => (apps[id]?.cs ? 0 : apps[id]?.indie ? 1 : 2);
 await Promise.all([
   collectFollowers([...known].sort((a, b) => prio(a) - prio(b))),
   collectCcu(known.filter((id) => !apps[id]?.cs)),
+  // Lỗi ở phần này không được làm mất snapshot trong ngày.
+  collectAi({ ids: known, date, deadline: DEADLINE, getText, opts: sc.ai, log, fail }).catch((e) => fail(`ai: ${e.message}`)),
 ]);
 
 await mkdir(path.join(STEAM_DIR, 'daily'), { recursive: true });

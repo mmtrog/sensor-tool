@@ -308,6 +308,10 @@ tbody tr:hover .game .t { color: var(--accent); }
 }
 .badge.hot { background: linear-gradient(90deg, #f97316, #ef4444); color: #fff; }
 .badge.indie { background: var(--accent-soft); color: var(--accent); }
+.badge.ai { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.ai-note { margin: 10px 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+.ai-note p { margin: 6px 0; white-space: pre-line; overflow-wrap: anywhere; }
+.ai-note span { color: var(--muted); font-size: 12px; }
 .badge.demo { background: var(--up-soft); color: var(--up); }
 .genre { color: var(--muted); }
 td.tags { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
